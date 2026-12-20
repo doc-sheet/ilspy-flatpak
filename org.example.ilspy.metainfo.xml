@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.example.ilspy</id>
+  
+  <name>ILSpy</name>
+  <summary>.NET assembly browser and decompiler</summary>
+  
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  
+  <description>
+    <p>
+      ILSpy is the open-source .NET assembly browser and decompiler, built on Avalonia and the ICSharpCode.Decompiler engine.
+    </p>
+  </description>
+  
+  <launchable type="desktop-id">org.example.ilspy.desktop</launchable>
+</component>

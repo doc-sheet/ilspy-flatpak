@@ -1,0 +1,63 @@
+---
+id: org.example.ilspy
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.dotnet11
+build-options:
+  prepend-path: /usr/lib/sdk/dotnet11/bin
+  append-ld-library-path: /usr/lib/sdk/dotnet11/lib
+  prepend-pkg-config-path: /usr/lib/sdk/dotnet11/lib/pkgconfig
+  env:
+    DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    POWERSHELL_TELEMETRY_OPTOUT: '1'
+  build-args:
+    - --share=network
+
+command: ILSpy
+finish-args:
+  # - --share=ipc
+  - --device=dri
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --env=DOTNET_ROOT=/app/lib/dotnet
+  - --env=DOTNET_CLI_TELEMETRY_OPTOUT=1
+  - --env=POWERSHELL_TELEMETRY_OPTOUT=1
+
+modules:
+  - name: dotnet
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/dotnet11/bin/install.sh
+
+  - name: ILSpy
+    buildsystem: simple
+    build-options:
+      no-debuginfo: true
+    sources:
+      - type: git
+        url: https://github.com/icsharpcode/ILSpy.git
+        tag: v11.3
+        commit: fd0a28d0fd441f7b0cf4e586c81ec9579238ca4f
+      - type: archive
+        url: https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-x64.tar.gz
+        sha256: a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb
+        strip-components: 0
+        dest: _powershell
+      - type: file
+        path: org.example.ilspy.metainfo.xml
+    build-commands:
+      - >-
+        export PATH="${PATH}:${PWD}/_powershell"
+        && dotnet restore ILSpy.Desktop.slnf --verbosity=detailed -property:RestoreEnablePackagePruning=false -property:Configuration=Release "-property:Platform=Any CPU"
+        && dotnet build ILSpy.Desktop.slnf --no-restore -c Release "-property:Platform=Any CPU" -multiThreaded -maxCpuCount
+        && dotnet publish ./ILSpy/ILSpy.csproj -c Release --no-restore --self-contained -r linux-x64 -o ./ILSpy/bin/Release/net10.0/linux-x64/publish/selfcontained
+        && dotnet publish ./ILSpy.ReadyToRun/ILSpy.ReadyToRun.csproj -c Release --no-restore --self-contained -r linux-x64 -o ./ILSpy/bin/Release/net10.0/linux-x64/publish/selfcontained
+      - mkdir -p ${FLATPAK_DEST}/bin
+      - cp -r --remove-destination ./ILSpy/bin/Release/net10.0/linux-x64/publish/selfcontained/* ${FLATPAK_DEST}/bin
+      - install -Dm644 BuildTools/packaging/linux/ilspy.desktop "${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop"
+      - >-
+        sed -i -e "s/^Exec=.*$/Exec=ILSpy %F/" -e "s/^Icon=.*$/Icon=${FLATPAK_ID}/" "${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop"
+      - install -Dm644 BuildTools/packaging/linux/ilspy.png "${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png"
+      - install -Dm644 "${FLATPAK_ID}.metainfo.xml" -t "${FLATPAK_DEST}/share/metainfo"
